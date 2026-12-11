@@ -497,6 +497,7 @@ public sealed class EditorTests
                 ContractStatus = ContractStatusFilter.ExpiringYear,
                 ContractType = ContractType.FullTime,
                 AgreedPlayingTime = PlayingTime.BreakthroughProspect,
+                TransferStatus = TransferListing.Listed,
                 Clauses = [new ContractClauseCriterion(0, true, 1_000_000, 5_000_000)],
             };
             FilterPresetStore.Save(FilterPresetStore.Upsert([], preset), tempFile);
@@ -506,6 +507,7 @@ public sealed class EditorTests
             Assert.Equal(ContractStatusFilter.ExpiringYear, reloaded.ContractStatus);
             Assert.Equal(ContractType.FullTime, reloaded.ContractType);
             Assert.Equal(PlayingTime.BreakthroughProspect, reloaded.AgreedPlayingTime);
+            Assert.Equal(TransferListing.Listed, reloaded.TransferStatus);
             var clause = Assert.Single(reloaded.Clauses ?? []);
             Assert.Equal((short)0, clause.Type);
             Assert.True(clause.HasClause);
@@ -553,5 +555,63 @@ public sealed class EditorTests
         {
             if (File.Exists(tempFile)) File.Delete(tempFile);
         }
+    }
+
+    [Fact]
+    public void TransferListedPresetAndFilterMatchOnlyTransferListedPlayers()
+    {
+        var preset = Assert.Single(FilterPresetStore.Defaults, p => p.Name == "Transfer Listed");
+        Assert.Equal(TransferListing.Listed, preset.TransferStatus);
+
+        var prevLang = Fm27Editor.Core.Settings.LanguageSetting.Current;
+        try
+        {
+            Fm27Editor.Core.Settings.LanguageSetting.Set(Fm27Editor.Core.Settings.AppLanguage.English);
+            Assert.Equal("Transfer Listed", preset.ToString());
+            Fm27Editor.Core.Settings.LanguageSetting.Set(Fm27Editor.Core.Settings.AppLanguage.Vietnamese);
+            Assert.Equal("Đang rao bán", preset.ToString());
+        }
+        finally
+        {
+            Fm27Editor.Core.Settings.LanguageSetting.Set(prevLang);
+        }
+
+        var (_, _, _, basePlayer) = Setup();
+        PlayerRecord WithFlags(int id, string name, byte? flags, bool hasContract = true) => new()
+        {
+            Address = 0x1000 + (ulong)id,
+            VtableRva = basePlayer.VtableRva,
+            Id = id,
+            CommonName = name,
+            FullName = name,
+            DateOfBirth = basePlayer.DateOfBirth,
+            GameDate = new DateOnly(2026, 7, 26),
+            CurrentAbility = 140,
+            PotentialAbility = 160,
+            HomeReputation = 0,
+            CurrentReputation = 0,
+            WorldReputation = 0,
+            Height = 180,
+            Contract = hasContract
+                ? new ContractInfo(0x5000 + (ulong)id, 10_000, new DateOnly(2029, 6, 30), new DateOnly(2025, 7, 1), new ClubInfo(0x6000 + (ulong)id, "Test FC", "Test FC"), flags)
+                : null,
+            RawAttributes = basePlayer.RawAttributes,
+            AttributeScale = 5,
+            Positions = basePlayer.Positions,
+            Personality = basePlayer.Personality,
+        };
+
+        var listed = WithFlags(1, "Listed Player", ContractStatusFlags.TransferListed);
+        var listedAndLoan = WithFlags(2, "Listed And Loan", (byte)(ContractStatusFlags.TransferListed | ContractStatusFlags.LoanListed));
+        var byRequest = WithFlags(3, "By Request", ContractStatusFlags.ByRequest);
+        var notForSale = WithFlags(4, "Not For Sale", ContractStatusFlags.NotForSale);
+        var none = WithFlags(5, "None", 0);
+        var unknown = WithFlags(6, "Unknown Flags", null);
+        var freeAgent = WithFlags(7, "Free Agent", null, hasContract: false);
+
+        var module = new PlayersModule();
+        var filter = new PlayerFilter { TransferStatus = preset.TransferStatus };
+        var matched = module.FilterAndSort([listed, listedAndLoan, byRequest, notForSale, none, unknown, freeAgent], filter, new PlayerSortSpec(PlayerSortKey.Name, Descending: false));
+        Assert.Equal(["Listed And Loan", "Listed Player"], matched.Select(p => p.DisplayName));
     }
 }

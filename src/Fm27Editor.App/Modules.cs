@@ -52,6 +52,7 @@ public sealed record PlayerFilter
     public ContractStatusFilter? ContractStatus { get; init; }
     public ContractType? ContractType { get; init; }
     public PlayingTime? AgreedPlayingTime { get; init; }
+    public TransferListing? TransferStatus { get; init; }
     public IReadOnlyList<ContractClauseCriterion> Clauses { get; init; } = [];
     public int? MinAge { get; init; }
     public int? MaxAge { get; init; }
@@ -118,6 +119,7 @@ public sealed record FilterPreset(
     public ContractStatusFilter? ContractStatus { get; init; }
     public ContractType? ContractType { get; init; }
     public PlayingTime? AgreedPlayingTime { get; init; }
+    public TransferListing? TransferStatus { get; init; }
     public IReadOnlyList<ContractClauseCriterion>? Clauses { get; init; }
     public string? RoleCode { get; init; }
     public double? MinRoleScore { get; init; }
@@ -204,6 +206,7 @@ public static class FilterPresetStore
             new(PlayerAttribute.RushingOut, 13),
             new(PlayerAttribute.Kicking, 13)
         ], Positions: [PlayerPosition.Goalkeeper]),
+        new("Transfer Listed", []) { TransferStatus = TransferListing.Listed },
     ];
 
     public static string DefaultFilePath =>
@@ -332,6 +335,8 @@ public sealed class PlayersModule : IEditorModule
         if (filter.TeamClubAddress is { } teamClub && (p.Club is null || p.Club.Address != teamClub))
             return false;
         if (filter.ContractStatus is { } status && !MatchesContractStatus(p, status))
+            return false;
+        if (filter.TransferStatus is { } transferStatus && p.Contract?.TransferStatus != transferStatus)
             return false;
         if (filter.MinAge is { } minAge && (p.Age is not { } age1 || age1 < minAge))
             return false;

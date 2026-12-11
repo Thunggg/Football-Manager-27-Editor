@@ -18,4 +18,8 @@ public sealed record CompetitionInfo(ulong Address, string? Name, string? ShortN
 }
 
 /// <summary>The player's current contract. Wage is weekly in the game's base currency.</summary>
-public sealed record ContractInfo(ulong Address, int Wage, DateOnly? Expires, DateOnly? Joined, ClubInfo? Club);
+public sealed record ContractInfo(ulong Address, int Wage, DateOnly? Expires, DateOnly? Joined, ClubInfo? Club, byte? StatusFlags = null)
+{
+    public TransferListing? TransferStatus => StatusFlags is { } f ? ContractStatusFlags.Transfer(f) : null;
+    public LoanListing? LoanStatus => StatusFlags is { } f ? ContractStatusFlags.Loan(f) : null;
+}

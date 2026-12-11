@@ -171,6 +171,22 @@ public class ContractWriterTests
     }
 
     [Fact]
+    public void PlayerRepositorySnapshotDecodesTransferStatusFromLoanStatusOffset()
+    {
+        var profile = ExtendedProfile();
+        Assert.True(_w.Memory.TryWrite(Contract + 0x57, [(byte)(ContractStatusFlags.TransferListed | ContractStatusFlags.LoanListed)]));
+        var listed = new PlayerRepository(_w.Memory, profile, TestWorld.ModuleBase).Reload(TestWorld.Mainoo)!;
+        Assert.Equal((byte)(ContractStatusFlags.TransferListed | ContractStatusFlags.LoanListed), listed.Contract?.StatusFlags);
+        Assert.Equal(TransferListing.Listed, listed.Contract?.TransferStatus);
+
+        Assert.True(_w.Memory.TryWrite(Contract + 0x57, [ContractStatusFlags.NotForSale]));
+        var notForSale = new PlayerRepository(_w.Memory, profile, TestWorld.ModuleBase).Reload(TestWorld.Mainoo)!;
+        Assert.Equal(TransferListing.NotForSale, notForSale.Contract?.TransferStatus);
+
+        Assert.Null(new PlayerRepository(_w.Memory, _w.Profile, TestWorld.ModuleBase).Reload(TestWorld.Mainoo)!.Contract?.TransferStatus);
+    }
+
+    [Fact]
     public void UnmappedBuildsReportNullAndRefuseWrites()
     {
         var details = Writer().Read(Player())!;

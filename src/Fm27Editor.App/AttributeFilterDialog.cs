@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -94,6 +94,7 @@ public sealed class AttributeFilterDialog : Window
     readonly ComboBox contractTypeCombo = new() { Width = 220, MinWidth = 220, MaxWidth = 220, MaxDropDownHeight = 260 };
     readonly ComboBox playingTimeCombo = new() { Width = 220, MinWidth = 220, MaxWidth = 220, MaxDropDownHeight = 260 };
     readonly ComboBox contractStatusCombo = new() { Width = 220, MinWidth = 220, MaxWidth = 220, MaxDropDownHeight = 260 };
+    readonly ComboBox transferStatusCombo = new() { Width = 220, MinWidth = 220, MaxWidth = 220, MaxDropDownHeight = 260 };
     readonly Button teamPickButton = new() { Content = Loc.S("Choose…"), Width = 240, HorizontalContentAlignment = HorizontalAlignment.Left };
     ulong teamClubAddress;
     string teamClubName = "";
@@ -119,6 +120,16 @@ public sealed class AttributeFilterDialog : Window
         (ContractStatusFilter.Expiring6Months, "Expiring in 6 Months"),
         (ContractStatusFilter.ExpiringYear, "Expiring in 1 Year"),
     ];
+    static readonly (TransferListing? Value, string Name)[] TransferStatusOptions =
+    [
+        (null, "Any"),
+        (TransferListing.Listed, "Transfer Listed"),
+        (TransferListing.ByRequest, "By request"),
+        (TransferListing.NotForSale, "Not for Sale"),
+        (TransferListing.None, "Transfer: None"),
+    ];
+    internal static string TransferStatusLabel(TransferListing status) =>
+        Loc.S(TransferStatusOptions.First(o => o.Value == status).Name);
     static readonly (short Type, string Name)[] ReleaseClauseRows =
     [
         (0, "Minimum Fee Release Clause"),
@@ -244,6 +255,8 @@ public sealed class AttributeFilterDialog : Window
         && playingTimeCombo.SelectedIndex < PlayingTimeValues.Length ? PlayingTimeValues[playingTimeCombo.SelectedIndex] : null;
     public ContractStatusFilter? ResultContractStatus => contractStatusCombo.SelectedIndex > 0
         && contractStatusCombo.SelectedIndex < ContractStatusOptions.Length ? ContractStatusOptions[contractStatusCombo.SelectedIndex].Value : null;
+    public TransferListing? ResultTransferStatus => transferStatusCombo.SelectedIndex > 0
+        && transferStatusCombo.SelectedIndex < TransferStatusOptions.Length ? TransferStatusOptions[transferStatusCombo.SelectedIndex].Value : null;
     public IReadOnlyList<ContractClauseCriterion> ResultClauses =>
         clauseInputs.Select(entry => (entry.Key, Index: entry.Value.Presence.SelectedIndex,
                 Min: ParseOptInt(entry.Value.Min.Text), Max: ParseOptInt(entry.Value.Max.Text)))
@@ -439,9 +452,12 @@ public sealed class AttributeFilterDialog : Window
         playingTimeCombo.ItemTemplate = TextItem(220);
         contractStatusCombo.ItemsSource = ContractStatusOptions.Select(o => Loc.S(o.Name)).ToArray();
         contractStatusCombo.ItemTemplate = TextItem(220);
+        transferStatusCombo.ItemsSource = TransferStatusOptions.Select(o => Loc.S(o.Name)).ToArray();
+        transferStatusCombo.ItemTemplate = TextItem(220);
         contractTypeCombo.SelectedIndex = Math.Max(0, Array.FindIndex(ContractTypeOptions, o => o.Value == initialFilter.ContractType));
         playingTimeCombo.SelectedIndex = Math.Max(0, Array.IndexOf(PlayingTimeValues, initialFilter.AgreedPlayingTime));
         contractStatusCombo.SelectedIndex = Math.Max(0, Array.FindIndex(ContractStatusOptions, o => o.Value == initialFilter.ContractStatus));
+        transferStatusCombo.SelectedIndex = Math.Max(0, Array.FindIndex(TransferStatusOptions, o => o.Value == initialFilter.TransferStatus));
         teamClubAddress = initialFilter.TeamClubAddress ?? 0;
         teamClubName = initialFilter.TeamClubName ?? "";
         teamPickButton.Content = teamClubAddress == 0 ? Loc.S("Choose…") : teamClubName;
@@ -757,6 +773,7 @@ public sealed class AttributeFilterDialog : Window
                 contractTypeCombo.SelectedIndex = Math.Max(0, Array.FindIndex(ContractTypeOptions, o => o.Value == chosen.ContractType));
                 playingTimeCombo.SelectedIndex = Math.Max(0, Array.IndexOf(PlayingTimeValues, chosen.AgreedPlayingTime));
                 contractStatusCombo.SelectedIndex = Math.Max(0, Array.FindIndex(ContractStatusOptions, o => o.Value == chosen.ContractStatus));
+                transferStatusCombo.SelectedIndex = Math.Max(0, Array.FindIndex(TransferStatusOptions, o => o.Value == chosen.TransferStatus));
                 teamClubAddress = chosen.TeamClubAddress ?? 0;
                 teamClubName = chosen.TeamClubName ?? "";
                 teamPickButton.Content = teamClubAddress == 0 ? Loc.S("Choose…") : teamClubName;
@@ -853,6 +870,7 @@ public sealed class AttributeFilterDialog : Window
                 ContractStatus = ResultContractStatus,
                 ContractType = ResultContractType,
                 AgreedPlayingTime = ResultPlayingTime,
+                TransferStatus = ResultTransferStatus,
                 Clauses = ResultClauses,
                 RoleCode = ResultRoleCode,
                 MinRoleScore = ResultMinRoleScore
@@ -1700,7 +1718,9 @@ public sealed class AttributeFilterDialog : Window
 
         var transfer = new StackPanel { Spacing = 6, Margin = new Thickness(12, 10) };
         transfer.Children.Add(LabeledCombo("Agreed Playing Time", playingTimeCombo));
+        transfer.Children.Add(LabeledCombo("Transfer Status", transferStatusCombo));
         playingTimeCombo.SelectionChanged += (_, _) => { if (!updatingControls) UpdateSummary(); };
+        transferStatusCombo.SelectionChanged += (_, _) => { if (!updatingControls) UpdateSummary(); };
 
         var both = new StackPanel { Spacing = 10 };
         both.Children.Add(UiKit.Card("Contract Details", contract));
@@ -1781,6 +1801,7 @@ public sealed class AttributeFilterDialog : Window
             contractTypeCombo.SelectedIndex = 0;
             playingTimeCombo.SelectedIndex = 0;
             contractStatusCombo.SelectedIndex = 0;
+            transferStatusCombo.SelectedIndex = 0;
             teamClubAddress = 0;
             teamClubName = "";
             teamPickButton.Content = Loc.S("Choose…");
@@ -2112,6 +2133,7 @@ public sealed class AttributeFilterDialog : Window
         if (ResultContractType is { } contractType) parts.Add(ContractLabels.Of(contractType));
         if (ResultPlayingTime is { } playingTime) parts.Add(ContractLabels.Of(playingTime));
         if (ResultContractStatus is { } contractStatus) parts.Add(Loc.S(ContractStatusOptions.First(o => o.Value == contractStatus).Name));
+        if (ResultTransferStatus is { } transferStatus) parts.Add(TransferStatusLabel(transferStatus));
         if (ResultClauses.Count > 0) parts.Add(Loc.F("{0} clause(s)", ResultClauses.Count));
         if (ResultMinAge is not null || ResultMaxAge is not null) parts.Add(Loc.S("Age"));
         if (ResultMinCa is not null || ResultMaxCa is not null) parts.Add(Loc.S("CA"));

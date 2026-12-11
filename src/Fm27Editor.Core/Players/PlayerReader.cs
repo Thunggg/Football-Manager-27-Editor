@@ -104,16 +104,19 @@ public sealed class PlayerReader(IProcessMemory memory, OffsetProfile profile)
     {
         teamAddress = 0;
         if (address == 0) return null;
-        var b = new byte[ContractReadSize];
+        int readSize = c.LoanStatusOffset is { } lo && lo >= ContractReadSize ? lo + 1 : ContractReadSize;
+        var b = new byte[readSize];
         if (!memory.TryRead(address, b) || BitConverter.ToUInt64(b) != ModuleBase + c.ContractVtableRva) return null;
         teamAddress = BitConverter.ToUInt64(b, c.Team);
+        byte? statusFlags = c.LoanStatusOffset is { } so && so >= 0 && so < b.Length ? b[so] : null;
         return new ContractInfo(
             address,
             BitConverter.ToInt32(b, c.Wage),
             // Contract dates keep flags above the 9-bit day of year.
             Date((short)(I16(b, c.ExpiryDate) & 0x1FF), I16(b, c.ExpiryDate + 2)),
             Date((short)(I16(b, c.JoinedDate) & 0x1FF), I16(b, c.JoinedDate + 2)),
-            ClubOfTeam(teamAddress, c));
+            ClubOfTeam(teamAddress, c),
+            statusFlags);
     }
 
     internal NationInfo? ReadNation(ulong address, NationOffsets nat)

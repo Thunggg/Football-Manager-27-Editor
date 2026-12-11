@@ -104,6 +104,7 @@ public sealed partial class MainWindow : Window
     ContractStatusFilter? activeContractStatus;
     ContractType? activeContractType;
     PlayingTime? activePlayingTime;
+    TransferListing? activeTransferStatus;
     IReadOnlyList<ContractClauseCriterion> activeClauses = [];
     IReadOnlyList<FilterPreset> savedPresets = [];
     string? activePresetName;
@@ -403,6 +404,13 @@ public sealed partial class MainWindow : Window
                 activeDivision = preset.Division;
                 activeClub = preset.Club;
                 activeNationality = preset.Nationality;
+                activeTeamClubAddress = preset.TeamClubAddress;
+                activeTeamClubName = preset.TeamClubName;
+                activeContractStatus = preset.ContractStatus;
+                activeContractType = preset.ContractType;
+                activePlayingTime = preset.AgreedPlayingTime;
+                activeTransferStatus = preset.TransferStatus;
+                activeClauses = preset.Clauses ?? [];
                 activeMinAge = preset.MinAge;
                 activeMaxAge = preset.MaxAge;
                 activeMinCa = preset.MinCa;
@@ -484,6 +492,7 @@ public sealed partial class MainWindow : Window
         activeContractStatus = null;
         activeContractType = null;
         activePlayingTime = null;
+        activeTransferStatus = null;
         activeClauses = [];
     }
 
@@ -585,6 +594,7 @@ public sealed partial class MainWindow : Window
             activeContractStatus = dialog.ResultContractStatus;
             activeContractType = dialog.ResultContractType;
             activePlayingTime = dialog.ResultPlayingTime;
+            activeTransferStatus = dialog.ResultTransferStatus;
             activeClauses = dialog.ResultClauses;
             activePresetName = dialog.SelectedPresetName;
             SelectSortByFirstAttributeIfNeeded();
@@ -718,6 +728,8 @@ public sealed partial class MainWindow : Window
             AddChip(ContractLabels.Of(contractType), () => { activeContractType = null; });
         if (activePlayingTime is { } playingTime)
             AddChip(ContractLabels.Of(playingTime), () => { activePlayingTime = null; });
+        if (activeTransferStatus is { } transferStatus)
+            AddChip(AttributeFilterDialog.TransferStatusLabel(transferStatus), () => { activeTransferStatus = null; });
         foreach (var clause in activeClauses.ToArray())
             AddChip(ClauseChip(clause), () => { activeClauses = activeClauses.Where(c => c.Type != clause.Type).ToArray(); });
         if (!string.IsNullOrEmpty(activeNationality))
@@ -1113,6 +1125,7 @@ public sealed partial class MainWindow : Window
         ContractStatus = activeContractStatus,
         ContractType = activeContractType,
         AgreedPlayingTime = activePlayingTime,
+        TransferStatus = activeTransferStatus,
         Clauses = activeClauses,
         MinAge = activeMinAge,
             MaxAge = activeMaxAge,
@@ -1145,7 +1158,7 @@ public sealed partial class MainWindow : Window
     bool HasExtraPlayerFilters() =>
         !string.IsNullOrWhiteSpace(search.Text) || activeDivision is not null || activeClub is not null || activeNationality is not null ||
         activeTeamClubAddress is not null || activeContractStatus is not null || activeContractType is not null || activePlayingTime is not null ||
-        activeClauses.Count > 0 ||
+        activeTransferStatus is not null || activeClauses.Count > 0 ||
         activeMinAge is not null || activeMaxAge is not null || activeMinCa is not null || activeMaxCa is not null ||
         activeMinPa is not null || activeMaxPa is not null || activePositions.Count > 0 || activePositionRanges.Count > 0 ||
         activeRoleCode is not null || activeMinRoleScore is not null ||

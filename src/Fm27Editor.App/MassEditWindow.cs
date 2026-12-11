@@ -732,6 +732,7 @@ internal sealed partial class MassEditWindow : Window
                     RequiredPreferredMoves = dialog.ResultPreferredMoves,
                     PositionMinRating = dialog.ResultPositionMinRating,
                     AttributeThresholds = dialog.ResultThresholds,
+                    TransferStatus = dialog.ResultTransferStatus,
                     Gender = dialog.ResultGender,
                     ExcludeWomenClubs = dialog.ResultExcludeWomenClubs,
                 };
