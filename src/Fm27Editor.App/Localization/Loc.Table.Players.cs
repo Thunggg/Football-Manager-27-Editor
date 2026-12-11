@@ -626,5 +626,42 @@ public static partial class Loc
         m["Business"] = "Kinh doanh";
         m["Interference"] = "Sự can thiệp";
         m["Resources"] = "Nguồn lực";
+
+        // Moneyball (Find Similar Players)
+        m["Moneyball"] = "Moneyball";
+        m["Find Similar (Moneyball)"] = "Tìm bản sao (Moneyball)";
+        m["Find similar players by role using Weighted Cosine Similarity"] = "Tìm cầu thủ tương đồng theo vai trò bằng thuật toán Hybrid Moneyball";
+        m["Target Player"] = "Cầu thủ mẫu";
+        m["Choose target player"] = "Chọn cầu thủ mẫu";
+        m["Comparison Role"] = "Vai trò đối chiếu";
+        m["General (Position Profile)"] = "Tổng quát (Nhóm vị trí)";
+        m["Mode"] = "Chế độ";
+        m["Direct Replacement"] = "Thay thế trực tiếp";
+        m["Playstyle Clone"] = "Bản sao / Wonderkid";
+        m["Max Age"] = "Tuổi tối đa";
+        m["Max Wage ({0})"] = "Lương tối đa ({0})";
+        m["Min CA"] = "CA tối thiểu";
+        m["Min PA"] = "PA tối thiểu";
+        m["Min %"] = "Tương đồng %";
+        m["Minimum similarity (0–100%)"] = "Tỷ lệ tương đồng tối thiểu (0–100%)";
+        m["Exclude same club"] = "Loại trừ cùng CLB";
+        m["Expiring / Free"] = "Sắp hết HĐ / Tự do";
+        m["Only free agents or contracts expiring within 12 months"] = "Chỉ tìm cầu thủ tự do hoặc hết hạn hợp đồng trong 12 tháng";
+        m["Find Similar"] = "Tìm kiếm";
+        m["Reset Filters"] = "Đặt lại lọc";
+        m["Compare"] = "So sánh";
+        m["Compare selected player with target player"] = "So sánh cầu thủ đang chọn với cầu thủ mẫu";
+        m["Match %"] = "% Hợp";
+        m["Style %"] = "% Lối đá";
+        m["Hybrid similarity score for selected mode (0–100%)"] = "Điểm tương đồng tổng hợp theo chế độ đang chọn (0–100%)";
+        m["Playstyle similarity (Global-Centered Weighted Cosine, 0–100%)"] = "Tỷ lệ giống lối chơi qua Global-Centered Weighted Cosine (0–100%)";
+        m["CA/PA"] = "CA/PA";
+        m["Current Ability / Potential Ability"] = "Năng lực hiện tại / Tiềm năng";
+        m["Wage Diff"] = "Chênh lệch lương";
+        m["Weekly wage difference compared to target player"] = "Chênh lệch lương tuần so với cầu thủ gốc";
+        m["Contract Expires"] = "Hạn HĐ";
+        m["Contract expiry date"] = "Ngày hết hạn hợp đồng";
+        m["Top {0:N0} matches · scanned {1:N0} players in {2:0.0} ms"] = "Top {0:N0} kết quả · đã quét {1:N0} cầu thủ trong {2:0.0} ms";
+        m["Load Game and select a target player to find similar players."] = "Hãy Tải dữ liệu Game và chọn cầu thủ mẫu để tìm cầu thủ tương đồng.";
     }
 }

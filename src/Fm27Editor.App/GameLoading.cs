@@ -45,6 +45,7 @@ public sealed partial class MainWindow
         if (futureGrid is not null) futureGrid.ItemsSource = null;
         InvalidateRetiringPlayers();
         InvalidateFutureTransfers();
+        InvalidateMoneyball();
     }
 
     static (int Pid, ulong ModuleBase, ulong ModuleSize, ulong? AcademySite, ulong? DevelopmentSite) cachedHookSites;

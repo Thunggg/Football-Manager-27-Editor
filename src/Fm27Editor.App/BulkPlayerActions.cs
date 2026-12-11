@@ -116,6 +116,10 @@ public sealed partial class MainWindow
         open.Click += (_, _) => { if (targets.Count >= 1) ShowDetailTab(targets[0]); };
         menu.Items.Add(open);
 
+        var moneyball = new MenuItem { Header = Loc.S("Find Similar (Moneyball)"), IsEnabled = targets.Count == 1 };
+        moneyball.Click += (_, _) => { if (targets.Count >= 1) OpenMoneyballTab(targets[0]); };
+        menu.Items.Add(moneyball);
+
         if (!connected) return;
         menu.Items.Add(new Separator());
 

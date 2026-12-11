@@ -984,6 +984,7 @@ public sealed partial class MainWindow : Window
             if (data is null && retiringGrid?.IsVisible == true) RefreshRetiringPlayers();
             InvalidateFutureTransfers();
             if (data is null && futureGrid?.IsVisible == true) RefreshFutureTransfers();
+            InvalidateMoneyball();
             selected = null;
             drafts.Clear();
             contractDrafts.Clear();
@@ -1369,6 +1370,18 @@ public sealed partial class MainWindow : Window
         commands.Children.Add(UiKit.StatBox("Best Role", roleValue));
 
         }
+
+        var moneyballButton = new Button
+        {
+            Height = 28,
+            Padding = new Thickness(10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(4, 0, 0, 0),
+        };
+        Loc.BindContent(moneyballButton, "Find Similar (Moneyball)");
+        Loc.BindTip(moneyballButton, "Find similar players by role using Weighted Cosine Similarity");
+        moneyballButton.Click += (_, _) => OpenMoneyballTab(player);
+        commands.Children.Add(moneyballButton);
 
         saveButton = new Button { IsVisible = false, Content = Loc.S("Save changes"), IsEnabled = draft.Count > 0, Classes = { "accent" }, Margin = new Thickness(4, 0, 0, 0) };
         saveButton.Click += (_, _) => SavePlayerChanges(player);

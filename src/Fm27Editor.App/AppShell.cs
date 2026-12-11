@@ -282,6 +282,7 @@ public sealed partial class MainWindow
         // Calendar: the players about to retire; arrows: the pending future transfers (FMRTE has both on its toolbar).
         left.Children.Add(ToolBtn("M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1M17,12H12V17H17V12Z", "View Players Retirements", ShowRetirementsTab));
         left.Children.Add(ToolBtn("M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z", "View Future Transfers", ShowFutureTransfersTab));
+        left.Children.Add(ToolBtn("M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z", "Find Similar (Moneyball)", () => OpenMoneyballTab(selected)));
         left.Children.Add(BuildThemeToggle());
         left.Children.Add(BuildSettingsButton());
 

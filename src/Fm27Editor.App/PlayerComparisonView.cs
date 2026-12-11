@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     Control ComparisonPanel(PlayerRecord player)
     {
         var panel = new StackPanel { Spacing = 8 };
-        var others = rows.OfType<PlayerRecord>().ToList();
+        var others = (backend.Data?.Players ?? rows.OfType<PlayerRecord>()).ToList();
         var pick = new Button { Width = 300, HorizontalContentAlignment = HorizontalAlignment.Left, Content = Loc.S("Choose player…") };
         pick.Click += async (_, _) =>
         {
