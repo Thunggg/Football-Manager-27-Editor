@@ -457,7 +457,7 @@ public sealed partial class MainWindow
             ToolTip.SetTip(match, Loc.S("Edit attributes and condition for players in an active match."));
             panel.Children.Add(match);
         }
-        AddDevelopmentSpeed(panel, player, isSquadMode, getSelectedPlayers, onStatus, onApplied, ActionBtn);
+        AddDevelopmentSpeed(panel, player, isSquadMode, getSelectedPlayers, onStatus, onApplied, ActionBtn, registerSelectionUpdater);
 
         var card = UiKit.Card(isSquadMode ? "Presets" : "Tools", panel);
         card.Width = ToolGrid.ToolsWidth;

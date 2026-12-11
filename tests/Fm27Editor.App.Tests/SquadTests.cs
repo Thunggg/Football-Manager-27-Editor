@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Fm27Editor.App;
 using Fm27Editor.Core.Memory;
 using Fm27Editor.Core.Players;
+using Fm27Editor.Core.Presets;
 using Fm27Editor.Core.Tests;
 
 namespace Fm27Editor.App.Tests;
@@ -265,5 +266,51 @@ public sealed class SquadTests
             Positions = posArray,
             Personality = person,
         };
+    }
+
+    [Fact]
+    public void Development_speed_panel_refreshes_when_squad_loads_or_selection_changes()
+    {
+        AvaloniaTestThread.Run(() =>
+        {
+            var player = CreateFakePlayer("Nuhu Fofana", 19, 95, 114, "Spain");
+            IReadOnlyList<PlayerRecord> selected = [];
+            Action? onSelectionChanged = null;
+            var panel = new StackPanel();
+            var (current, speed, _, _) = MainWindow.BuildDevelopmentSpeedControls(
+                panel,
+                () => selected,
+                () => [new AcceleratedPlayer(player.Address, player.Id ?? 0, 20)],
+                (text, click, enabled) =>
+                {
+                    var b = new Button { Content = text, IsEnabled = enabled };
+                    b.Click += (_, _) => click();
+                    return b;
+                },
+                onSetSpeed: null,
+                updater => onSelectionChanged += updater);
+
+            Assert.Equal(TextWrapping.Wrap, current.TextWrapping);
+            Assert.NotNull(onSelectionChanged);
+
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (current.Text == Loc.S("Speed now: reading…") && DateTime.UtcNow < deadline)
+            {
+                AvaloniaTestThread.RunJobs();
+                Thread.Sleep(5);
+            }
+            Assert.Equal(Loc.S("Speed now: no players selected"), current.Text);
+
+            selected = [player];
+            onSelectionChanged!();
+            deadline = DateTime.UtcNow.AddSeconds(3);
+            while (current.Text == Loc.S("Speed now: no players selected") && DateTime.UtcNow < deadline)
+            {
+                AvaloniaTestThread.RunJobs();
+                Thread.Sleep(5);
+            }
+            Assert.Equal(Loc.F("Speed now: {0}{1}", "20x", ""), current.Text);
+            Assert.Equal("20", speed.Text);
+        });
     }
 }
