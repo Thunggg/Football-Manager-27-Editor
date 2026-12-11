@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -274,7 +274,7 @@ public sealed partial class MainWindow
                 e.Handled = true;
             }
         };
-        AttachPlayerContextMenu(squadGrid, item => (item as SquadPlayerRow)?.Player);
+        AttachPlayerContextMenu(squadGrid, item => (item as SquadPlayerRow)?.Player, () => updateSelection?.Invoke());
 
         // Header click sorts like the Players table: numbers start high to low, text starts A to Z, a second click reverses.
         // Rows with no value (blank number, no age) stay at the bottom either way.
@@ -343,7 +343,7 @@ public sealed partial class MainWindow
             onStatus: msg => status.Text = msg,
             getSelectedPlayers: () => squadRows.Where(r => !excluded.Contains(r.Player.Address)).Select(r => r.Player).ToArray(),
             onApplied: RefreshSquadLocal,
-            registerSelectionUpdater: updater => updateSelection = updater,
+            registerSelectionUpdater: updater => updateSelection += updater,
             getYouthPlayers: youthPlayers,
             squadClub: squadClub);
 

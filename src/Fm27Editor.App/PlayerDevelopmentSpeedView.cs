@@ -27,62 +27,27 @@ public sealed partial class MainWindow
     /// be typed. Writes at once, like the other presets.
     /// </summary>
     void AddDevelopmentSpeed(StackPanel panel, PlayerRecord? player, bool isSquadMode, Func<IReadOnlyList<PlayerRecord>>? getSelectedPlayers,
-        Action<string>? onStatus, Action? onApplied, Func<string, Action, bool, Button> actionButton)
+        Action<string>? onStatus, Action? onApplied, Func<string, Action, bool, Button> actionButton, Action<Action>? registerSelectionUpdater = null)
     {
         var session = backend.Session;
         if (session is null || !session.CanWrite) return;
         var accel = session.AcceleratedDevelopment;
-        var current = new TextBlock { FontSize = 12, Foreground = UiKit.TextSecondary, Text = Loc.S("Speed now: reading…") };
-        var speed = new TextBox
-        {
-            Watermark = Loc.S("Speed, e.g. 2.5"), Height = 24, MinHeight = 24, FontSize = 12.5,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-        };
-        ToolTip.SetTip(speed, Loc.F("Any speed from {0}x to {1}x in steps of 0.1; 1 means normal speed.", AcceleratedDevelopment.MinMultiplier.ToString(CultureInfo.InvariantCulture), AcceleratedDevelopment.MaxMultiplier));
-        Button? set = null;
-        set = actionButton("Set speed", () => _ = SetSpeedAsync(), true);
-
-        panel.Children.Add(new TextBlock
-        {
-            Text = Loc.S("DEVELOPMENT"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = UiKit.Brush("#7E8BA3"),
-            LetterSpacing = 0.4, Margin = new Thickness(1, 6, 0, 1),
-        });
-        panel.Children.Add(current);
-        panel.Children.Add(speed);
-        panel.Children.Add(set);
-
         IReadOnlyList<PlayerRecord> Targets() => isSquadMode ? getSelectedPlayers?.Invoke() ?? [] : player is null ? [] : [player];
-
-        // The speed set now, read off the UI thread (finding the code site reads the module).
-        void ShowCurrent()
-        {
-            var targets = Targets();
-            _ = Task.Run(() =>
-            {
-                try
-                {
-                    var rows = accel.Read()?.Players ?? [];
-                    return targets.Select(p => rows.FirstOrDefault(r => r.Address == p.Address)?.Multiplier ?? 0).ToList();
-                }
-                catch { return null; }
-            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
-            {
-                var speeds = t.Result;
-                if (speeds is null) { current.Text = Loc.S("Speed now: unknown"); return; }
-                if (speeds.Count == 0) { current.Text = Loc.S("Speed now: no players selected"); return; }
-                var distinct = speeds.Distinct().ToList();
-                current.Text = distinct.Count == 1
-                    ? Loc.F("Speed now: {0}{1}", SpeedText(distinct[0]), speeds.Count > 1 ? Loc.F(" ({0} players)", speeds.Count) : "")
-                    : Loc.F("Speed now: mixed ({0})", string.Join(", ", speeds.GroupBy(s => s).OrderByDescending(g => g.Key).Select(g => Loc.F("{0} at {1}", g.Count(), SpeedText(g.Key)))));
-                if (distinct.Count == 1 && string.IsNullOrWhiteSpace(speed.Text) && distinct[0] > 0)
-                    speed.Text = distinct[0].ToString("0.#", CultureInfo.InvariantCulture);
-            }));
-        }
-        ShowCurrent();
+        TextBox? speed = null;
+        Button? set = null;
+        Action? showCurrent = null;
+        (_, speed, set, showCurrent) = BuildDevelopmentSpeedControls(
+            panel,
+            Targets,
+            () => accel.Read()?.Players ?? [],
+            actionButton,
+            () => _ = SetSpeedAsync(),
+            registerSelectionUpdater);
+        return;
 
         async Task SetSpeedAsync()
         {
-            if (ParseSpeed(speed.Text) is not { } multiplier || multiplier != 0 && !AcceleratedDevelopment.IsAllowedMultiplier(multiplier))
+            if (ParseSpeed(speed!.Text) is not { } multiplier || multiplier != 0 && !AcceleratedDevelopment.IsAllowedMultiplier(multiplier))
             {
                 onStatus?.Invoke(Loc.F("Development speed: enter {0} to {1} with at most one decimal (1 = normal).", AcceleratedDevelopment.MinMultiplier.ToString(CultureInfo.InvariantCulture), AcceleratedDevelopment.MaxMultiplier));
                 return;
@@ -114,7 +79,72 @@ public sealed partial class MainWindow
                         : Loc.F("Development speed {0} for {1}. Continue in FM to see updates.", SpeedText(multiplier), who));
             }
             catch (Exception ex) { onStatus?.Invoke(Loc.F("Development speed: {0}", UserMessage.For(ex))); }
-            finally { set!.IsEnabled = true; ShowCurrent(); }
+            finally { set!.IsEnabled = true; showCurrent!(); }
         }
+    }
+
+    internal static (TextBlock Current, TextBox Speed, Button SetButton, Action Refresh) BuildDevelopmentSpeedControls(
+        StackPanel panel,
+        Func<IReadOnlyList<PlayerRecord>> getTargets,
+        Func<IReadOnlyList<AcceleratedPlayer>> readAcceleratedPlayers,
+        Func<string, Action, bool, Button> actionButton,
+        Action? onSetSpeed,
+        Action<Action>? registerSelectionUpdater = null)
+    {
+        var current = new TextBlock
+        {
+            FontSize = 12,
+            Foreground = UiKit.TextSecondary,
+            TextWrapping = TextWrapping.Wrap,
+            Text = Loc.S("Speed now: reading…"),
+        };
+        var speed = new TextBox
+        {
+            Watermark = Loc.S("Speed, e.g. 2.5"), Height = 24, MinHeight = 24, FontSize = 12.5,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        ToolTip.SetTip(speed, Loc.F("Any speed from {0}x to {1}x in steps of 0.1; 1 means normal speed.", AcceleratedDevelopment.MinMultiplier.ToString(CultureInfo.InvariantCulture), AcceleratedDevelopment.MaxMultiplier));
+        var set = actionButton("Set speed", onSetSpeed ?? (() => { }), true);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = Loc.S("DEVELOPMENT"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = UiKit.Brush("#7E8BA3"),
+            LetterSpacing = 0.4, Margin = new Thickness(1, 6, 0, 1),
+        });
+        panel.Children.Add(current);
+        panel.Children.Add(speed);
+        panel.Children.Add(set);
+
+        int showVersion = 0;
+        // The speed set now, read off the UI thread (finding the code site reads the module).
+        void ShowCurrent()
+        {
+            int version = ++showVersion;
+            var targets = getTargets();
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var rows = readAcceleratedPlayers();
+                    return targets.Select(p => rows.FirstOrDefault(r => r.Address == p.Address)?.Multiplier ?? 0).ToList();
+                }
+                catch { return null; }
+            }).ContinueWith(t => Dispatcher.UIThread.Post(() =>
+            {
+                if (version != showVersion) return;
+                var speeds = t.Result;
+                if (speeds is null) { current.Text = Loc.S("Speed now: unknown"); return; }
+                if (speeds.Count == 0) { current.Text = Loc.S("Speed now: no players selected"); return; }
+                var distinct = speeds.Distinct().ToList();
+                current.Text = distinct.Count == 1
+                    ? Loc.F("Speed now: {0}{1}", SpeedText(distinct[0]), speeds.Count > 1 ? Loc.F(" ({0} players)", speeds.Count) : "")
+                    : Loc.F("Speed now: mixed ({0})", string.Join(", ", speeds.GroupBy(s => s).OrderByDescending(g => g.Key).Select(g => Loc.F("{0} at {1}", g.Count(), SpeedText(g.Key)))));
+                if (distinct.Count == 1 && string.IsNullOrWhiteSpace(speed.Text) && distinct[0] > 0)
+                    speed.Text = distinct[0].ToString("0.#", CultureInfo.InvariantCulture);
+            }));
+        }
+        ShowCurrent();
+        registerSelectionUpdater?.Invoke(ShowCurrent);
+        return (current, speed, set, ShowCurrent);
     }
 }
