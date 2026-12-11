@@ -283,6 +283,7 @@ public sealed partial class MainWindow
         left.Children.Add(ToolBtn("M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1M17,12H12V17H17V12Z", "View Players Retirements", ShowRetirementsTab));
         left.Children.Add(ToolBtn("M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z", "View Future Transfers", ShowFutureTransfersTab));
         left.Children.Add(ToolBtn("M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z", "Find Similar (Moneyball)", () => OpenMoneyballTab(selected)));
+        left.Children.Add(ToolBtn("M3,3H21V21H3V3M5,5V19H19V5H5M12,7A2,2 0 0,1 14,9A2,2 0 0,1 12,11A2,2 0 0,1 10,9A2,2 0 0,1 12,7M7,14A1.75,1.75 0 0,1 8.75,15.75A1.75,1.75 0 0,1 7,17.5A1.75,1.75 0 0,1 5.25,15.75A1.75,1.75 0 0,1 7,14M17,14A1.75,1.75 0 0,1 18.75,15.75A1.75,1.75 0 0,1 17,17.5A1.75,1.75 0 0,1 15.25,15.75A1.75,1.75 0 0,1 17,14M12,13.5A1.75,1.75 0 0,1 13.75,15.25A1.75,1.75 0 0,1 12,17A1.75,1.75 0 0,1 10.25,15.25A1.75,1.75 0 0,1 12,13.5Z", "Tactical Scout — Custom 2-Phase FM27 Formation Filter", OpenTacticalScoutTab));
         left.Children.Add(BuildThemeToggle());
         left.Children.Add(BuildSettingsButton());
 

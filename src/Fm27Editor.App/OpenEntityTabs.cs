@@ -129,6 +129,7 @@ public sealed partial class MainWindow
         1 => new(1, Loc.S("Retire Date"), retiringView ??= BuildRetiringView(), ShowLoadedRetirements),
         2 => new(2, Loc.S("Future Transfers"), futureView ??= BuildFutureTransfersView(), ShowLoadedFutureTransfers),
         3 => new(3, Loc.S("Moneyball"), moneyballView ??= BuildMoneyballView(), RefreshMoneyballView),
+        4 => new(4, Loc.S("Tactical Scout"), tacticalScoutView ??= BuildTacticalScoutView(), RefreshTacticalScoutView),
         _ => null,
     };
 }

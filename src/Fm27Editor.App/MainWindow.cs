@@ -293,6 +293,8 @@ public sealed partial class MainWindow : Window
             lastUnifiedResults.Clear();
             HideLoading();
             latestPlayerSearch.Cancel();
+            tacticalLatestSearch.Cancel();
+            tacticalBestXiLatestSearch.Cancel();
             playerSearchIndex.Clear();
             backend.Dispose();
             FlightRecorder.Current?.Close();
@@ -985,6 +987,7 @@ public sealed partial class MainWindow : Window
             InvalidateFutureTransfers();
             if (data is null && futureGrid?.IsVisible == true) RefreshFutureTransfers();
             InvalidateMoneyball();
+            InvalidateTacticalScout();
             selected = null;
             drafts.Clear();
             contractDrafts.Clear();
@@ -2064,6 +2067,7 @@ public sealed partial class MainWindow : Window
         RefreshRetiringLocalization();
         if (futureSearch is not null) futureSearch.Watermark = Loc.S("Search future transfers…");
         ApplyFutureFilter();
+        RefreshTacticalScoutLocalization();
         foreach (var screen in screens)
             screen.RefreshLanguage();
         if (selected is not null)

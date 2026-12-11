@@ -11,6 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Fm27Editor.Core.Tests" />
     <EmbeddedResource Include="Players\Legends.json" LogicalName="Fm27Editor.Players.Legends.json" />
+    <EmbeddedResource Include="..\Fm27Editor.App\Ratings\rolesAndDuties.json" LogicalName="Fm27Editor.Ratings.rolesAndDuties.json" />
     <EmbeddedResource Include="..\..\offsets\*.json" LogicalName="offsets/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\offsets\layouts\*.json" LogicalName="offsets/layouts/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\offsets\fixtures\*.json" LogicalName="offsets/fixtures/%(Filename)%(Extension)" />

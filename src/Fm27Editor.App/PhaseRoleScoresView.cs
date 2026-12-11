@@ -13,11 +13,11 @@ public sealed partial class MainWindow
     const string BundledCatalog = "Fm27Editor.Ratings.rolesAndDuties.json";
     static string? phaseRoleCatalogPath;
 
-    /// <summary>The role catalog embedded in the exe; null only for a build made without it.</summary>
+    /// <summary>The role catalog embedded in the exe; falls back to Core's embedded copy when absent.</summary>
     internal static PhaseRoleRatings? LoadBundledRoleCatalog()
     {
         using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(BundledCatalog);
-        return stream is null ? null : PhaseRoleRatings.Load(stream);
+        return stream is null ? PhaseRoleRatings.LoadBundled() : PhaseRoleRatings.Load(stream);
     }
 
     internal static string? FindPhaseRoleCatalog()

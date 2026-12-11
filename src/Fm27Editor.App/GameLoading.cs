@@ -46,6 +46,7 @@ public sealed partial class MainWindow
         InvalidateRetiringPlayers();
         InvalidateFutureTransfers();
         InvalidateMoneyball();
+        InvalidateTacticalScout();
     }
 
     static (int Pid, ulong ModuleBase, ulong ModuleSize, ulong? AcademySite, ulong? DevelopmentSite) cachedHookSites;

@@ -9,6 +9,18 @@ public sealed record PhaseRole(string Id, string PositionGroup, PossessionPhase 
 /// <summary>Reads a user-supplied modern role catalog. Never substitutes the legacy role/duty list.</summary>
 public sealed class PhaseRoleRatings
 {
+    public const string BundledResourceName = "Fm27Editor.Ratings.rolesAndDuties.json";
+    static readonly Lazy<PhaseRoleRatings> BundledLazy = new(LoadBundled);
+
+    public static PhaseRoleRatings Bundled => BundledLazy.Value;
+
+    public static PhaseRoleRatings LoadBundled()
+    {
+        using var stream = typeof(PhaseRoleRatings).Assembly.GetManifestResourceStream(BundledResourceName)
+            ?? throw new InvalidOperationException($"Embedded role catalog '{BundledResourceName}' was not found.");
+        return Load(stream);
+    }
+
     public IReadOnlyList<PhaseRole> Roles { get; }
     readonly double keyWeight, preferableWeight, avoidWeight;
     readonly double[] penalties;
@@ -72,6 +84,16 @@ public sealed class PhaseRoleRatings
         _ => p.ToString(),
     };
     public IReadOnlyList<PhaseRole> At(PlayerPosition position, PossessionPhase phase) => Roles.Where(r => r.PositionGroup == Group(position) && r.Phase == phase).ToArray();
+
+    public IReadOnlyList<PhaseRole> ByGroup(string positionGroup, PossessionPhase phase) =>
+        Roles.Where(r => string.Equals(r.PositionGroup, positionGroup, StringComparison.Ordinal) && r.Phase == phase).ToArray();
+
+    public PhaseRole? Find(string positionGroup, PossessionPhase phase, string? roleId) =>
+        string.IsNullOrWhiteSpace(roleId)
+            ? null
+            : Roles.FirstOrDefault(r => string.Equals(r.PositionGroup, positionGroup, StringComparison.Ordinal)
+                && r.Phase == phase
+                && string.Equals(r.Id, roleId, StringComparison.Ordinal));
 
     public double? Score(PlayerRecord player, PlayerPosition position, PhaseRole role) =>
         Score(player.RawAttributes, player.AttributeScale, position, (int)position < player.Positions.Length ? player.Position(position) : 0, role);

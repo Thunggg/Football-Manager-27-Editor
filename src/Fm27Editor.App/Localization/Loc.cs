@@ -24,6 +24,7 @@ public static partial class Loc
         RegisterShell(map);
         RegisterPlayers(map);
         RegisterEntities(map);
+        RegisterTacticalScout(map);
         return map;
     }
 
@@ -32,6 +33,7 @@ public static partial class Loc
     static partial void RegisterShell(Dictionary<string, string> m);
     static partial void RegisterPlayers(Dictionary<string, string> m);
     static partial void RegisterEntities(Dictionary<string, string> m);
+    static partial void RegisterTacticalScout(Dictionary<string, string> m);
 
     static Dictionary<string, string> BuildCaseInsensitive()
     {
