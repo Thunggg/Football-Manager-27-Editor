@@ -481,10 +481,15 @@ public static class PlayerSimilarityService
 
         int heapCount = 0;
         float minHeapScore = 0f;
-        float minHeapScoreCubed = 0f;
         float sigmaSqSumW = sigma * sigma * sumW;
-        float maxAllowedDistSq = mode == SimilarityMode.DirectReplacement && minScoreCubed > 1e-6f
-            ? -sigmaSqSumW * MathF.Log(minScoreCubed) + 1e-2f
+        float normASqEps = normASq + CosineEpsilon;
+        float minDotSqFactor = minScore > 0f
+            ? (mode == SimilarityMode.PlaystyleClone
+                ? (minScore * minScore) * normASqEps * 0.9999f
+                : MathF.Pow(minScore, 6f) * normASqEps * 0.9999f)
+            : 0f;
+        float maxAllowedDistSq = mode == SimilarityMode.DirectReplacement && minScore > 0f
+            ? (minScore < 1.0f ? -3.0f * sigmaSqSumW * MathF.Log(minScore) * 1.0001f : 1e-2f)
             : float.MaxValue;
 
         ulong[] addresses = block.Addresses;
@@ -582,49 +587,17 @@ public static class PlayerSimilarityService
             if (minWeightedSumThreshold > 0f && sBf < minWeightedSumThreshold) continue;
 
             float distSq = MathF.Max(0f, qA - 2.0f * pAB + qB);
-            if (distSq > maxAllowedDistSq) continue;
+            if (distSq >= maxAllowedDistSq) continue;
 
             float muB = meanAll[i];
             float dot = pAB - muA * sBf - muB * centeredTargetSum;
             if (dot <= 0f) continue;
 
-            float normBSq = MathF.Max(0f, qB - 2.0f * muB * sBf + muB * muB * sumW);
+            float normBSqEps = MathF.Max(0f, qB - 2.0f * muB * sBf + muB * muB * sumW) + CosineEpsilon;
+            if (minDotSqFactor > 0f && (dot * dot) <= minDotSqFactor * normBSqEps) continue;
 
             bool full = heapCount == maxResults;
-            if (mode == SimilarityMode.PlaystyleClone)
-            {
-                float shapeLimit = full ? Math.Max(minScore, minHeapScore) : minScore;
-                if (shapeLimit > 0f)
-                {
-                    float shapeLimitAdjusted = shapeLimit - 1e-6f;
-                    if (shapeLimitAdjusted > 0f && (dot * dot) <= (shapeLimitAdjusted * shapeLimitAdjusted) * (normASq + CosineEpsilon) * (normBSq + CosineEpsilon))
-                        continue;
-                }
-            }
-            else
-            {
-                float cubeLimit = full ? Math.Max(minScoreCubed, minHeapScoreCubed) : minScoreCubed;
-                if (cubeLimit > 0f)
-                {
-                    float cubeLimitAdjusted = cubeLimit - 1e-6f;
-                    if (cubeLimitAdjusted > 0f && (dot * dot) <= (cubeLimitAdjusted * cubeLimitAdjusted) * (normASq + CosineEpsilon) * (normBSq + CosineEpsilon))
-                        continue;
-                }
-            }
-
-            float sShape = Math.Clamp(dot / (normA * MathF.Sqrt(normBSq + CosineEpsilon)), 0.0f, 1.0f);
-
-            // Exact Upper-Bound Pruning before Exp / Cbrt
-            if (mode == SimilarityMode.PlaystyleClone)
-            {
-                if (sShape < minScore) continue;
-                if (full && sShape <= minHeapScore) continue;
-            }
-            else
-            {
-                if (sShape < minScoreCubed - 1e-6f) continue;
-                if (full && sShape <= minHeapScoreCubed - 1e-6f) continue;
-            }
+            float sShape = Math.Clamp(dot / (normA * MathF.Sqrt(normBSqEps)), 0.0f, 1.0f);
 
             float mseW = distSq * invSumW;
             float sDist = MathF.Exp(-mseW * invTwoSigmaSq);
@@ -648,11 +621,15 @@ public static class PlayerSimilarityService
                 if (heapCount == maxResults)
                 {
                     minHeapScore = heap[0].MatchScore;
-                    minHeapScoreCubed = minHeapScore * minHeapScore * minHeapScore;
-                    if (mode == SimilarityMode.DirectReplacement)
+                    float eff = Math.Max(minScore, minHeapScore);
+                    if (eff > 0f)
                     {
-                        float effCubed = Math.Max(minScoreCubed, minHeapScoreCubed);
-                        if (effCubed > 1e-6f) maxAllowedDistSq = -sigmaSqSumW * MathF.Log(effCubed) + 1e-2f;
+                        float clamped = Math.Min(eff, 1.0f);
+                        minDotSqFactor = mode == SimilarityMode.PlaystyleClone
+                            ? (clamped * clamped) * normASqEps * 0.9999f
+                            : MathF.Pow(clamped, 6f) * normASqEps * 0.9999f;
+                        if (mode == SimilarityMode.DirectReplacement)
+                            maxAllowedDistSq = clamped < 1.0f ? -3.0f * sigmaSqSumW * MathF.Log(clamped) * 1.0001f : 1e-2f;
                     }
                 }
             }
@@ -666,11 +643,15 @@ public static class PlayerSimilarityService
                     CurrentAbility = candCa,
                 });
                 minHeapScore = heap[0].MatchScore;
-                minHeapScoreCubed = minHeapScore * minHeapScore * minHeapScore;
-                if (mode == SimilarityMode.DirectReplacement)
+                float eff = Math.Max(minScore, minHeapScore);
+                if (eff > 0f)
                 {
-                    float effCubed = Math.Max(minScoreCubed, minHeapScoreCubed);
-                    if (effCubed > 1e-6f) maxAllowedDistSq = -sigmaSqSumW * MathF.Log(effCubed) + 1e-2f;
+                    float clamped = Math.Min(eff, 1.0f);
+                    minDotSqFactor = mode == SimilarityMode.PlaystyleClone
+                        ? (clamped * clamped) * normASqEps * 0.9999f
+                        : MathF.Pow(clamped, 6f) * normASqEps * 0.9999f;
+                    if (mode == SimilarityMode.DirectReplacement)
+                        maxAllowedDistSq = clamped < 1.0f ? -3.0f * sigmaSqSumW * MathF.Log(clamped) * 1.0001f : 1e-2f;
                 }
             }
         }

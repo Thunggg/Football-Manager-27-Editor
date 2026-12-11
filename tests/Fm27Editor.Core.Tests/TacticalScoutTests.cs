@@ -381,22 +381,23 @@ public class TacticalScoutTests
         cfg.TeamInstructions = new TeamInstructionsConfig();
         cfg.IncludeTraits = false;
         cfg.IncludeHiddenAndPersonality = false;
-        cfg.AllowPositionRetraining = true;
+        cfg.AllowPositionRetraining = false;
 
+        // 9 background players: natural (20) exclusively at their own slot's IP & OOP positions so Hungarian has no reason to swap them with Slots 9/10.
         var players = new List<PlayerRecord>
         {
-            MakePlayer(1, "GK1", 70, PlayerPosition.Goalkeeper),
-            MakePlayer(2, "DCL1", 70, PlayerPosition.DefenderCentral),
-            MakePlayer(3, "DC1", 70, PlayerPosition.DefenderCentral),
-            MakePlayer(4, "DCR1", 70, PlayerPosition.DefenderCentral),
-            MakePlayer(5, "DMCR1", 70, PlayerPosition.DefensiveMidfielder),
-            MakePlayer(6, "DMCL1", 70, PlayerPosition.DefensiveMidfielder),
-            MakePlayer(7, "AMCL1", 70, PlayerPosition.AttackingMidCentral),
-            MakePlayer(8, "AMCR1", 70, PlayerPosition.AttackingMidCentral),
-            MakePlayer(9, "AML1", 70, PlayerPosition.AttackingMidLeft),
+            MakePlayer(1, "GK1", 85, PlayerPosition.Goalkeeper),
+            MakePlayer(2, "DCL1", 85, PlayerPosition.DefenderCentral, customize: (_, p, _) => p[(int)PlayerPosition.DefenderLeft] = 20),
+            MakePlayer(3, "DC1", 85, PlayerPosition.DefenderCentral),
+            MakePlayer(4, "DCR1", 85, PlayerPosition.DefenderCentral),
+            MakePlayer(5, "DMCR1", 85, PlayerPosition.DefensiveMidfielder, customize: (_, p, _) => p[(int)PlayerPosition.DefenderRight] = 20),
+            MakePlayer(6, "DMCL1", 85, PlayerPosition.DefensiveMidfielder),
+            MakePlayer(7, "AMCL1", 85, PlayerPosition.AttackingMidCentral, customize: (_, p, _) => p[(int)PlayerPosition.MidfielderCentral] = 20),
+            MakePlayer(8, "AMCR1", 85, PlayerPosition.AttackingMidCentral, customize: (_, p, _) => p[(int)PlayerPosition.MidfielderCentral] = 20),
+            MakePlayer(9, "AML1", 85, PlayerPosition.AttackingMidLeft),
         };
 
-        // Superstar: ~92 at AMR (Slot 9) and ~90 at ST (Slot 10)
+        // Superstar Dual (Versatile): natural AMR & ST, ~92 at AMR (Slot 9) and ~90 at ST (Slot 10)
         var superstar = MakePlayer(100, "Superstar Dual", 90, PlayerPosition.Striker, customize: (raw, pos, _) =>
         {
             pos[(int)PlayerPosition.AttackingMidRight] = 20;
@@ -405,7 +406,7 @@ public class TacticalScoutTests
             raw[(int)PlayerAttribute.Finishing] = 92;
         });
 
-        // Specialist AMR: ~85 at AMR (Slot 9), ~35 at ST (Slot 10)
+        // Specialist AMR: natural AMR only, close #2 (~85) at AMR (Slot 9), weak (< 35) at ST (Slot 10)
         var specialistAmr = MakePlayer(101, "Specialist AMR", 85, PlayerPosition.AttackingMidRight, customize: (raw, _, _) =>
         {
             raw[(int)PlayerAttribute.Finishing] = 20;
@@ -433,6 +434,25 @@ public class TacticalScoutTests
         double optimalPairSum = aAmr + sSt;
         Assert.True(optimalPairSum > greedyPairSum, $"Optimal pair ({optimalPairSum:0.0}) should exceed Greedy ({greedyPairSum:0.0})");
 
+        // Compute greedy slot-by-slot baseline (Slots 0..10 in order, taking highest unassigned eligible player)
+        var usedGreedy = new HashSet<int>();
+        double greedyTeamTotal = 0;
+        for (int s = 0; s < 11; s++)
+        {
+            float bestScore = -1f;
+            int bestId = -1;
+            foreach (var p in players)
+            {
+                if (usedGreedy.Contains(p.Id!.Value)) continue;
+                if (TacticalFitScorer.TryScore(compiled[s], p, out float fit, out _, out _, out _, out _, out _, out _) && fit > bestScore)
+                {
+                    bestScore = fit;
+                    bestId = p.Id!.Value;
+                }
+            }
+            if (bestId >= 0) { usedGreedy.Add(bestId); greedyTeamTotal += bestScore; }
+        }
+
         var service = new TacticalScoutService(PhaseRoleRatings.Bundled);
         var bestXi = service.FindBestXi(players, cfg);
 
@@ -440,6 +460,8 @@ public class TacticalScoutTests
         Assert.Equal(11, bestXi.Assignments.Select(a => a.Fit!.Player.Id).Distinct().Count());
         Assert.Equal("Specialist AMR", bestXi.Assignments[9].Fit!.Player.DisplayName);
         Assert.Equal("Superstar Dual", bestXi.Assignments[10].Fit!.Player.DisplayName);
+        Assert.True(bestXi.TotalFitSum > greedyTeamTotal + 5.0,
+            $"Hungarian total ({bestXi.TotalFitSum:0.0}) should cleanly exceed Greedy ({greedyTeamTotal:0.0})");
     }
 
     [Fact]
