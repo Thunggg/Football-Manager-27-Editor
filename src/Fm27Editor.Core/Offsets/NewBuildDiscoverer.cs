@@ -255,7 +255,7 @@ public static class NewBuildDiscoverer
         var inner = vtables.Select(v => (Vtable: v, Offset: rtti.EntryOf(v)?.SubobjectOffset ?? -1))
             .Where(x => x.Offset > 0).OrderBy(x => x.Offset).FirstOrDefault();
         if (inner.Offset <= 0) return false;
-        var hits = Memory.HeapVtableScanner.Scan(memory, image.ModuleBase + inner.Vtable);
+        var hits = Memory.HeapVtableScanner.ScanReadable(memory, image.ModuleBase + inner.Vtable, CancellationToken.None);
         var counts = new Dictionary<ulong, int>();
         Span<byte> head = stackalloc byte[8];
         foreach (var hit in hits)
